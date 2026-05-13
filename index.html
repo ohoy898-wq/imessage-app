@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<title>나전달법 연습장</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', sans-serif;
+    background: #FAFAFA; color: #1D1D1F; line-height: 1.5; min-height: 100vh;
+  }
+  body { padding: 20px 16px 60px; max-width: 640px; margin: 0 auto; }
+  
+  .header { text-align: center; padding: 12px 0 24px; }
+  .header h1 { font-size: 26px; font-weight: 900; letter-spacing: -0.02em; }
+  .header p { color: #86868B; font-size: 14px; margin-top: 6px; font-weight: 500; }
+  
+  .progress { 
+    display: flex; gap: 6px; justify-content: center;
+    background: white; padding: 12px; border-radius: 999px; margin-bottom: 20px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+  }
+  .progress-dot { flex: 1; max-width: 80px; height: 5px; background: #E5E5EB; border-radius: 999px; transition: all 0.3s; }
+  .progress-dot.active { background: #007AFF; }
+  .progress-dot.done { background: #34C759; }
+  
+  .scenario-card {
+    background: white; border-radius: 24px; padding: 28px 24px;
+    margin-bottom: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+  }
+  .scenario-num {
+    display: inline-block; font-size: 12px; font-weight: 800;
+    color: #FF3B30; background: #FFF1F0; padding: 4px 10px;
+    border-radius: 999px; letter-spacing: 0.05em; margin-bottom: 12px;
+  }
+  .scenario-title { font-size: 19px; font-weight: 800; line-height: 1.4; }
+  .scenario-emoji { font-size: 40px; margin-bottom: 8px; }
+  
+  .step-card {
+    background: white; border-radius: 24px; padding: 24px;
+    margin-bottom: 14px; box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+    transition: all 0.3s;
+  }
+  .step-card.pending { opacity: 0.5; }
+  
+  .step-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .step-number {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #1D1D1F; color: white; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; flex-shrink: 0;
+  }
+  .step-number.done { background: #34C759; }
+  .step-title { font-size: 17px; font-weight: 800; }
+  .step-guide { color: #86868B; font-size: 13px; margin-bottom: 14px; margin-left: 38px; font-weight: 500; }
+  
+  textarea {
+    width: 100%; min-height: 80px; padding: 14px 16px;
+    border: 2px solid #E5E5EB; border-radius: 16px;
+    font-size: 15px; font-family: inherit; resize: none;
+    transition: border-color 0.2s; background: #FAFAFA; line-height: 1.5;
+  }
+  textarea:focus { outline: none; border-color: #007AFF; background: white; }
+  textarea:disabled { background: #F5F5F7; color: #86868B; cursor: not-allowed; }
+  
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .btn {
+    padding: 10px 16px; border-radius: 999px; font-size: 13px;
+    font-weight: 700; border: none; cursor: pointer;
+    transition: all 0.15s; font-family: inherit;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-primary {
+    background: #1D1D1F; color: white; flex: 1;
+    padding: 14px 20px; font-size: 15px;
+  }
+  .btn-primary:disabled { background: #C7C7CC; cursor: not-allowed; }
+  .btn-secondary { background: #F5F5F7; color: #1D1D1F; }
+  
+  .feedback {
+    margin-top: 14px; padding: 14px 16px; border-radius: 14px;
+    font-size: 13px; line-height: 1.6; animation: slideIn 0.3s ease-out;
+  }
+  .feedback.ok { background: #E8F8EE; color: #0F5C2C; border-left: 4px solid #34C759; }
+  .feedback.warn { background: #FFF8E6; color: #8B6914; border-left: 4px solid #FF9500; }
+  .feedback.bad { background: #FFEFEE; color: #8B1F1A; border-left: 4px solid #FF3B30; }
+  .feedback strong { font-weight: 800; }
+  
+  @keyframes slideIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+  
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    display: none; align-items: flex-end; justify-content: center;
+    z-index: 100; backdrop-filter: blur(4px);
+  }
+  .modal-bg.show { display: flex; animation: fadeIn 0.2s; }
+  .modal {
+    background: white; width: 100%; max-width: 640px;
+    border-radius: 24px 24px 0 0; max-height: 85vh; overflow-y: auto;
+    padding: 24px; animation: slideUp 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  
+  .modal-handle { width: 40px; height: 4px; background: #E5E5EB; border-radius: 999px; margin: 0 auto 16px; }
+  .modal h3 { font-size: 18px; font-weight: 900; margin-bottom: 4px; }
+  .modal-sub { color: #86868B; font-size: 13px; margin-bottom: 20px; }
+  
+  .level-card { border-radius: 16px; padding: 16px; margin-bottom: 10px; }
+  .level-bad { background: #FFEFEE; }
+  .level-mid { background: #FFF8E6; }
+  .level-good { background: #E8F8EE; }
+  
+  .level-label {
+    display: inline-block; font-size: 11px; font-weight: 800;
+    padding: 3px 10px; border-radius: 999px; margin-bottom: 10px;
+    letter-spacing: 0.05em;
+  }
+  .level-bad .level-label { background: #FF3B30; color: white; }
+  .level-mid .level-label { background: #FF9500; color: white; }
+  .level-good .level-label { background: #34C759; color: white; }
+  .level-text { font-size: 14px; line-height: 1.6; font-weight: 500; color: #1D1D1F; }
+  
+  .complete-card {
+    background: linear-gradient(135deg, #007AFF 0%, #5856D6 100%);
+    color: white; border-radius: 28px; padding: 28px 24px;
+    margin-top: 20px;
+  }
+  .complete-card h2 { font-size: 24px; font-weight: 900; margin-bottom: 6px; }
+  .complete-summary {
+    background: rgba(255,255,255,0.15); border-radius: 16px;
+    padding: 16px; margin-top: 16px; font-size: 14px; line-height: 1.7;
+  }
+  .complete-summary .label { font-size: 11px; opacity: 0.7; font-weight: 700; letter-spacing: 0.05em; margin-top: 8px; }
+  .complete-summary .label:first-child { margin-top: 0; }
+  
+  /* AI 카드들 */
+  .ai-section {
+    background: white; border-radius: 24px; padding: 24px;
+    margin-top: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+  }
+  .ai-tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 800; color: #5856D6;
+    background: #EFEEFF; padding: 4px 10px; border-radius: 999px;
+    letter-spacing: 0.05em; margin-bottom: 10px;
+  }
+  .ai-tag.friend { color: #FF9500; background: #FFF1DA; }
+  .ai-tag.levelup { color: #34C759; background: #E8F8EE; }
+  .ai-title { font-size: 17px; font-weight: 900; margin-bottom: 12px; }
+  .ai-content {
+    background: #FAFAFA; border-radius: 16px; padding: 16px;
+    font-size: 14px; line-height: 1.7; color: #1D1D1F;
+    white-space: pre-wrap;
+  }
+  .ai-loading {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 20px; font-size: 13px; color: #86868B;
+  }
+  .ai-loading-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #007AFF;
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  .ai-loading-dot:nth-child(2) { animation-delay: 0.2s; }
+  .ai-loading-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes pulse {
+    0%, 100% { transform: scale(0.8); opacity: 0.5; }
+    50% { transform: scale(1.2); opacity: 1; }
+  }
+  
+  .ai-btn {
+    width: 100%; padding: 14px; background: white;
+    color: #1D1D1F; border: 2px solid #E5E5EB; border-radius: 16px;
+    font-size: 14px; font-weight: 800; cursor: pointer;
+    margin-top: 10px; transition: all 0.2s; font-family: inherit;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .ai-btn:hover { border-color: #1D1D1F; }
+  .ai-btn:active { transform: scale(0.98); }
+  .ai-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .ai-btn .emoji { font-size: 18px; }
+  
+  .nav-pills { display: flex; gap: 6px; justify-content: center; margin: 16px 0 0; }
+  .nav-pill {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: #E5E5EB; color: #86868B; font-size: 12px;
+    font-weight: 800; display: flex; align-items: center;
+    justify-content: center; cursor: pointer; border: none;
+    transition: all 0.2s;
+  }
+  .nav-pill.active { background: #1D1D1F; color: white; transform: scale(1.1); }
+  .nav-pill.done { background: #34C759; color: white; }
+  
+  .name-input {
+    display: flex; align-items: center; gap: 10px;
+    background: white; border-radius: 999px;
+    padding: 6px 6px 6px 16px; margin-bottom: 20px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+  }
+  .name-input input {
+    flex: 1; border: none; outline: none;
+    font-size: 14px; font-family: inherit; background: transparent;
+  }
+  .name-input label { font-size: 13px; color: #86868B; font-weight: 700; }
+  
+  .submit-btn {
+    width: 100%; padding: 16px; background: white;
+    color: #007AFF; border: none; border-radius: 16px;
+    font-size: 15px; font-weight: 900; cursor: pointer;
+    margin-top: 16px; transition: all 0.2s;
+  }
+  .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .submit-btn.submitted { background: #E8F8EE; color: #0F5C2C; }
+  
+  .error-banner {
+    background: #FFEFEE; color: #8B1F1A; padding: 12px 16px;
+    border-radius: 12px; margin-top: 10px; font-size: 13px;
+    border-left: 4px solid #FF3B30;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>나전달법 연습장</h1>
+  <p>비난 없이, 내 마음 전하기</p>
+</div>
+
+<div class="name-input">
+  <label>이름</label>
+  <input type="text" id="studentName" placeholder="예: 2-3 김민수" maxlength="20" />
+</div>
+
+<div class="progress">
+  <div class="progress-dot" id="progress-1"></div>
+  <div class="progress-dot" id="progress-2"></div>
+  <div class="progress-dot" id="progress-3"></div>
+  <div class="progress-dot" id="progress-4"></div>
+</div>
+
+<div id="app"></div>
+
+<div class="modal-bg" id="modal" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <h3 id="modal-title">모범 답안 예시</h3>
+    <p class="modal-sub" id="modal-sub">단계별로 어떻게 다른지 비교해보세요</p>
+    <div id="modal-content"></div>
+    <button class="btn btn-secondary" style="width: 100%; margin-top: 16px; padding: 14px;" onclick="closeModal()">닫기</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// ✅ Apps Script URL이 이미 연결되어 있습니다
+// 선생님이 새로 배포하신 경우, 따옴표 안의 URL만 교체하세요
+// ============================================================
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw8Ms_Zby3sGrgvZz7t7QxzNYDC_NIAAaintMxedofHReaSSDWtLoJY4Sau0e0OpJx4JA/exec';
+
+// ============================================================
+// 4가지 상황 데이터
+// ============================================================
+const SCENARIOS = [
+  {
+    id: 1, emoji: '🖍️', title: '친구가 허락 없이 내 필기구를 가져가요',
+    steps: {
+      행동: { guide: '비난이나 비판 없이, 친구의 행동을 사실 그대로 말해보세요.',
+        examples: { bad: '너는 왜 맨날 남의 물건을 함부로 가져가?', mid: '네가 내 펜을 가져갔어.', good: '내가 자리에 없을 때 네가 내 필통에서 펜을 가져갔어.' }},
+      감정: { guide: '그 행동 때문에 내가 어떤 감정을 느꼈는지 구체적으로 말해보세요.',
+        examples: { bad: '진짜 짜증나.', mid: '기분이 안 좋았어.', good: '허락 없이 가져가니까 무시당하는 것 같고 당황스러웠어.' }},
+      욕구: { guide: '내가 왜 그런 감정을 느꼈는지, 내가 바라는 게 무엇인지 말해보세요.',
+        examples: { bad: '내 물건이잖아!', mid: '내 거니까.', good: '내 물건은 내가 어떻게 쓸지 정하고 싶고, 친구가 그걸 존중해주면 좋겠거든.' }},
+      바람: { guide: '친구에게 앞으로 어떻게 해주면 좋을지 부탁해보세요.',
+        examples: { bad: '다시는 만지지 마.', mid: '쓰지 마.', good: '다음에 필요하면 먼저 물어봐줄 수 있을까?' }}
+    }
+  },
+  {
+    id: 2, emoji: '👥', title: '모둠 활동에 친구가 참여를 하지 않아요',
+    steps: {
+      행동: { guide: '비난이나 비판 없이, 친구의 행동을 사실 그대로 말해보세요.',
+        examples: { bad: '너 진짜 무임승차할 거야?', mid: '네가 모둠 활동에 안 와.', good: '지난 세 번의 모둠 활동에서 네가 자료조사 부분을 맡았는데 발표 전날까지 안 가져왔어.' }},
+      감정: { guide: '그 행동 때문에 내가 어떤 감정을 느꼈는지 구체적으로 말해보세요.',
+        examples: { bad: '너무 짜증나.', mid: '힘들어.', good: '혼자 다 떠안는 것 같아서 부담스럽고, 같이 하기로 한 약속이 안 지켜져서 서운해.' }},
+      욕구: { guide: '내가 왜 그런 감정을 느꼈는지, 내가 바라는 게 무엇인지 말해보세요.',
+        examples: { bad: '같이 하기로 했잖아!', mid: '도와줘야지.', good: '모둠 점수는 다 같이 받는 거니까 책임을 나눠 갖고 싶고, 너도 우리 모둠의 한 명이라는 걸 느끼면 좋겠어.' }},
+      바람: { guide: '친구에게 앞으로 어떻게 해주면 좋을지 부탁해보세요.',
+        examples: { bad: '제대로 좀 해라.', mid: '참여해.', good: '다음 주제부터는 각자 맡은 부분을 언제까지 할지 같이 정하고, 어려우면 미리 말해줄 수 있을까?' }}
+    }
+  },
+  {
+    id: 3, emoji: '💔', title: '친구가 여러 사람 앞에서 내 콤플렉스를 이야기해요',
+    steps: {
+      행동: { guide: '비난이나 비판 없이, 친구의 행동을 사실 그대로 말해보세요.',
+        examples: { bad: '너 진짜 못됐다.', mid: '네가 내 얘기 했잖아.', good: '쉬는 시간에 친구들 다 있는 데서 내 키 얘기를 꺼냈잖아.' }},
+      감정: { guide: '그 행동 때문에 내가 어떤 감정을 느꼈는지 구체적으로 말해보세요.',
+        examples: { bad: '최악이야.', mid: '기분 나빴어.', good: '창피하고 숨고 싶었고, 너한테 배신감도 느꼈어.' }},
+      욕구: { guide: '내가 왜 그런 감정을 느꼈는지, 내가 바라는 게 무엇인지 말해보세요.',
+        examples: { bad: '왜 그런 말을 해!', mid: '그런 말 하면 안 돼.', good: '내가 신경 쓰는 부분은 나만의 영역이고, 친한 친구라면 그걸 지켜줄 거라고 믿었거든.' }},
+      바람: { guide: '친구에게 앞으로 어떻게 해주면 좋을지 부탁해보세요.',
+        examples: { bad: '사과해.', mid: '다시는 하지 마.', good: '내가 예민하게 생각하는 부분은 다른 사람들 앞에서 말하지 말아줬으면 좋겠어. 궁금한 게 있으면 우리 둘만 있을 때 물어봐줘.' }}
+    }
+  },
+  {
+    id: 4, emoji: '⏰', title: '약속 시간에 1시간 이상 늦은 친구가 사과를 안 해요',
+    steps: {
+      행동: { guide: '비난이나 비판 없이, 친구의 행동을 사실 그대로 말해보세요.',
+        examples: { bad: '너 왜 맨날 늦어?', mid: '네가 1시간 늦었어.', good: '오늘 2시 약속이었는데 네가 3시 10분에 왔고, 아무 말 없이 그냥 앉았어.' }},
+      감정: { guide: '그 행동 때문에 내가 어떤 감정을 느꼈는지 구체적으로 말해보세요.',
+        examples: { bad: '황당해.', mid: '기분 안 좋아.', good: '1시간 동안 기다리는 게 답답했고, 사과가 없어서 내 시간이 별로 안 중요한 건가 싶어서 속상해.' }},
+      욕구: { guide: '내가 왜 그런 감정을 느꼈는지, 내가 바라는 게 무엇인지 말해보세요.',
+        examples: { bad: '약속이잖아!', mid: '지켜야지.', good: '우리 둘 다 시간을 내서 만나는 거니까 서로의 시간을 소중하게 여기면 좋겠고, 미안한 마음도 표현해주면 좋겠어.' }},
+      바람: { guide: '친구에게 앞으로 어떻게 해주면 좋을지 부탁해보세요.',
+        examples: { bad: '다음엔 늦지 마.', mid: '사과해.', good: '오늘 늦은 거에 대해 한마디 해주고, 다음엔 늦을 것 같으면 미리 연락 줄 수 있을까?' }}
+    }
+  }
+];
+
+const STEPS = ['행동', '감정', '욕구', '바람'];
+
+// ============================================================
+// 규칙 기반 피드백 (즉시 응답)
+// ============================================================
+function checkFeedback(step, text) {
+  if (!text || text.trim().length < 3) {
+    return { level: 'bad', msg: '조금 더 자세히 적어볼까요?' };
+  }
+  const t = text.trim();
+  const issues = [];
+  
+  const blamePatterns = [
+    { regex: /너는?\s*(왜|진짜|항상|맨날|또|어떻게)/g, name: '비난 표현' },
+    { regex: /(맨날|항상|절대|진짜|완전)/g, name: '과장된 표현' },
+    { regex: /(짜증|최악|미친|꺼져)/g, name: '강한 부정 표현' }
+  ];
+  
+  if (step === '행동') {
+    blamePatterns.forEach(p => { if (p.regex.test(t)) issues.push(p.name); });
+    if (issues.length >= 2) return { level: 'bad', msg: '<strong>다시 한번 살펴볼까요?</strong><br>비난처럼 들리는 표현이 있어요. "너는 왜~", "맨날" 같은 말은 빼고, <strong>일어난 일을 카메라로 찍듯이</strong> 설명해보세요.' };
+    if (issues.length === 1) return { level: 'warn', msg: `<strong>거의 다 왔어요!</strong><br>"${issues[0]}"이(가) 살짝 들어가 있어요. 감정 없이 <strong>사실만</strong> 말한다고 생각하고 다시 다듬어볼까요?` };
+    if (t.length < 10) return { level: 'warn', msg: '조금 더 구체적으로 설명해주면 좋아요. <strong>언제, 어디서, 무엇을</strong>이 들어가면 완벽해요!' };
+    return { level: 'ok', msg: '<strong>잘했어요! ✨</strong><br>비난 없이 사실을 잘 전달했어요.' };
+  }
+  
+  if (step === '감정') {
+    const emotionWords = ['속상','서운','슬프','슬퍼','화','화나','실망','당황','창피','부끄','무시','배신','두려','무서','걱정','불안','답답','괴로','괴롭','외로','쓸쓸','미안','부담','힘들','지쳐','지친','피곤','아프','아팠','기분','마음','느낌','느꼈','느껴','싶었','싶어'];
+    const found = emotionWords.filter(w => t.includes(w));
+    blamePatterns.slice(0, 2).forEach(p => { if (p.regex.test(t)) issues.push(p.name); });
+    if (found.length === 0) return { level: 'warn', msg: '<strong>감정 단어를 찾기 어려워요.</strong><br>"속상해", "서운해", "당황스러웠어" 같은 <strong>구체적인 감정 단어</strong>를 넣어볼까요?' };
+    if (issues.length >= 1) return { level: 'warn', msg: `<strong>감정은 잘 표현했어요!</strong><br>다만 "${issues[0]}" 같은 표현은 비난처럼 들릴 수 있어요. <strong>내 마음에만 집중</strong>해서 말해볼까요?` };
+    if (found.length >= 2) return { level: 'ok', msg: `<strong>훌륭해요! 🌟</strong><br>여러 감정을 함께 표현한 게 정말 좋아요. 복잡한 마음을 솔직하게 잘 전달했어요.` };
+    return { level: 'ok', msg: `<strong>잘했어요! ✨</strong><br>"${found[0]}"라는 감정 단어를 잘 사용했어요.` };
+  }
+  
+  if (step === '욕구') {
+    const needWords = ['싶었','싶어','바라','바랬','원해','원했','좋겠','필요','중요','소중','존중','믿었','생각했','느끼고'];
+    const reasonWords = ['왜냐하면','그래서','때문에','거든','잖아','니까'];
+    const fn = needWords.some(w => t.includes(w));
+    const fr = reasonWords.some(w => t.includes(w));
+    if (!fn && !fr) return { level: 'warn', msg: '<strong>내가 무엇을 원했는지 더 분명히!</strong><br>"~하고 싶었어", "~면 좋겠어", "~가 중요해" 같은 표현으로 <strong>내 바람과 이유</strong>를 적어보세요.' };
+    if (t.length < 15) return { level: 'warn', msg: '<strong>조금 더 풀어서 설명해보면 어떨까요?</strong><br>왜 그게 나에게 중요한지 한 문장 더 써보면 친구가 진심을 이해하기 쉬워져요.' };
+    return { level: 'ok', msg: '<strong>완벽해요! 🌟</strong><br>내가 진짜 원하는 것과 그 이유를 잘 설명했어요.' };
+  }
+  
+  if (step === '바람') {
+    const requestWords = ['주면','줄래','줄 수 있','해줄','해주면','해주세요','어떨까','말해줘','알려줘','물어봐','연락'];
+    const forbidWords = ['하지 마','하지마','안 돼','안돼','금지'];
+    const isReq = requestWords.some(w => t.includes(w));
+    const isForbid = forbidWords.some(w => t.includes(w));
+    if (isForbid && !isReq) return { level: 'warn', msg: '<strong>"하지 마"보다는 "해줄 수 있을까?"</strong><br>금지보다 <strong>구체적인 제안</strong>으로 표현하면 친구도 받아들이기 쉬워요. 예: "다음엔 먼저 물어봐줄 수 있을까?"' };
+    if (!isReq) return { level: 'warn', msg: '<strong>친구에게 바라는 행동을 구체적으로!</strong><br>"~해줄 수 있을까?", "~해주면 좋겠어" 같은 <strong>부드러운 부탁</strong>으로 마무리해보세요.' };
+    return { level: 'ok', msg: '<strong>최고예요! 🎉</strong><br>비난 없이, 미래에 어떻게 행동하면 좋을지 친절하게 부탁했어요. 친구가 받아들이기 좋은 표현이에요.' };
+  }
+  return { level: 'ok', msg: '잘했어요!' };
+}
+
+// ============================================================
+// Apps Script 호출 함수 (AI 백엔드와 통신)
+// ============================================================
+async function callAI(action, data) {
+  if (APPS_SCRIPT_URL === 'YOUR_APPS_SCRIPT_URL_HERE') {
+    // Apps Script 미설정 시 데모 응답
+    return { 
+      error: 'Apps Script가 아직 연결되지 않았어요. 선생님께 문의해주세요.',
+      demo: true 
+    };
+  }
+  
+  try {
+    const response = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // CORS 회피
+      body: JSON.stringify({ action, data })
+    });
+    return await response.json();
+  } catch (e) {
+    console.error('AI 호출 오류:', e);
+    return { error: '연결에 문제가 생겼어요. 잠시 후 다시 시도해주세요.' };
+  }
+}
+
+// ============================================================
+// 상태 관리
+// ============================================================
+const state = {
+  currentScenario: 0,
+  answers: {}, feedbacks: {},
+  aiSummaries: {}, friendResponses: {}, levelUps: {},
+  completed: new Set(), studentName: '',
+  submitted: false, submitting: false,
+  loading: { summary: false, friend: false, levelup: false }
+};
+
+function saveState() {
+  try {
+    localStorage.setItem('imessage_state_v2', JSON.stringify({
+      answers: state.answers, feedbacks: state.feedbacks,
+      aiSummaries: state.aiSummaries, friendResponses: state.friendResponses,
+      levelUps: state.levelUps, completed: Array.from(state.completed),
+      studentName: state.studentName, currentScenario: state.currentScenario,
+      submitted: state.submitted
+    }));
+  } catch(e) {}
+}
+function loadState() {
+  try {
+    const saved = localStorage.getItem('imessage_state_v2');
+    if (saved) {
+      const s = JSON.parse(saved);
+      Object.assign(state, s);
+      state.completed = new Set(s.completed || []);
+      state.loading = { summary: false, friend: false, levelup: false };
+      document.getElementById('studentName').value = state.studentName;
+    }
+  } catch(e) {}
+}
+
+document.getElementById('studentName').addEventListener('input', (e) => {
+  state.studentName = e.target.value;
+  saveState();
+});
+
+// ============================================================
+// 렌더링
+// ============================================================
+function render() {
+  const app = document.getElementById('app');
+  
+  STEPS.forEach((s, i) => {
+    const dot = document.getElementById(`progress-${i+1}`);
+    dot.className = 'progress-dot';
+    const ans = state.answers[state.currentScenario]?.[s];
+    const fb = state.feedbacks[state.currentScenario]?.[s];
+    if (fb && fb.level === 'ok') dot.classList.add('done');
+    else if (ans) dot.classList.add('active');
+  });
+  
+  const sc = SCENARIOS[state.currentScenario];
+  const allDone = STEPS.every(s => state.feedbacks[sc.id]?.[s]?.level === 'ok');
+  
+  let html = `
+    <div class="scenario-card">
+      <div class="scenario-emoji">${sc.emoji}</div>
+      <div class="scenario-num">상황 ${sc.id} / 4</div>
+      <div class="scenario-title">${sc.title}</div>
+    </div>
+  `;
+  
+  STEPS.forEach((step, i) => {
+    const prevDone = i === 0 || state.feedbacks[sc.id]?.[STEPS[i-1]]?.level === 'ok';
+    const isPending = !prevDone;
+    const stepData = sc.steps[step];
+    const answer = state.answers[sc.id]?.[step] || '';
+    const feedback = state.feedbacks[sc.id]?.[step];
+    
+    html += `
+      <div class="step-card ${isPending ? 'pending' : ''}">
+        <div class="step-header">
+          <div class="step-number ${feedback?.level === 'ok' ? 'done' : ''}">
+            ${feedback?.level === 'ok' ? '✓' : i+1}
+          </div>
+          <div class="step-title">${step}</div>
+        </div>
+        <div class="step-guide">${stepData.guide}</div>
+        <textarea id="input-${step}" placeholder="${isPending ? '앞 단계를 먼저 완성해주세요' : '여기에 입력해보세요...'}" ${isPending ? 'disabled' : ''}>${answer}</textarea>
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="showExample('${step}')" ${isPending ? 'disabled' : ''}>💡 예시 보기</button>
+          <button class="btn btn-primary" onclick="submitStep('${step}')" ${isPending ? 'disabled' : ''}>확인하기</button>
+        </div>
+        ${feedback ? `<div class="feedback ${feedback.level}">${feedback.msg}</div>` : ''}
+      </div>
+    `;
+  });
+  
+  if (allDone) {
+    const a = state.answers[sc.id];
+    html += `
+      <div class="complete-card">
+        <div style="font-size: 36px; margin-bottom: 4px;">🎉</div>
+        <h2>완성했어요!</h2>
+        <p style="opacity: 0.9; font-size: 13px;">상황 ${sc.id}의 나전달법을 완성했어요</p>
+        <div class="complete-summary">
+          <div class="label">1. 행동</div><div>${a.행동}</div>
+          <div class="label">2. 감정</div><div>${a.감정}</div>
+          <div class="label">3. 욕구</div><div>${a.욕구}</div>
+          <div class="label">4. 바람</div><div>${a.바람}</div>
+        </div>
+      </div>
+    `;
+    
+    // === 선생님의 피드백 섹션 ===
+    html += renderAISection(sc.id, a);
+    
+    // === 다음 상황 버튼 또는 최종 제출 ===
+    if (state.currentScenario < SCENARIOS.length - 1) {
+      html += `
+        <button class="submit-btn" onclick="nextScenario()" style="margin-top: 12px;">
+          다음 상황으로 →
+        </button>
+      `;
+    } else {
+      const allComplete = SCENARIOS.every(s => 
+        STEPS.every(st => state.feedbacks[s.id]?.[st]?.level === 'ok')
+      );
+      if (allComplete) {
+        if (state.submitted) {
+          html += `
+            <button class="submit-btn submitted" disabled style="margin-top: 12px;">
+              ✓ 선생님께 제출 완료
+            </button>
+          `;
+        } else {
+          html += `
+            <div style="background: white; padding: 20px; border-radius: 24px; margin-top: 16px; text-align: center; box-shadow: 0 4px 20px rgba(0,0,0,0.04);">
+              <div style="font-size: 32px; margin-bottom: 6px;">🏆</div>
+              <div style="font-size: 16px; font-weight: 900;">4가지 상황 모두 완료!</div>
+              <div style="font-size: 13px; color: #86868B; margin-top: 4px;">선생님께 제출하면 저장됩니다</div>
+              <button class="submit-btn" onclick="submitAll()" ${state.submitting ? 'disabled' : ''} style="background: #007AFF; color: white; margin-top: 12px;">
+                ${state.submitting ? '제출 중...' : '📤 선생님께 제출하기'}
+              </button>
+            </div>
+          `;
+        }
+      }
+    }
+    
+    state.completed.add(sc.id);
+  }
+  
+  html += `
+    <div class="nav-pills">
+      ${SCENARIOS.map((s, i) => `
+        <button class="nav-pill ${i === state.currentScenario ? 'active' : ''} ${state.completed.has(s.id) ? 'done' : ''}" onclick="goToScenario(${i})">${i+1}</button>
+      `).join('')}
+    </div>
+  `;
+  
+  app.innerHTML = html;
+  
+  STEPS.forEach(step => {
+    const input = document.getElementById(`input-${step}`);
+    if (input) {
+      input.addEventListener('input', (e) => {
+        if (!state.answers[sc.id]) state.answers[sc.id] = {};
+        state.answers[sc.id][step] = e.target.value;
+        saveState();
+      });
+    }
+  });
+}
+
+// AI 섹션 렌더링
+function renderAISection(scId, answers) {
+  let html = '';
+  
+  // 1. 선생님의 피드백
+  const summary = state.aiSummaries[scId];
+  html += `<div class="ai-section">`;
+  html += `<div class="ai-tag">📝 선생님의 피드백</div>`;
+  html += `<div class="ai-title">전체적으로 어땠을까요?</div>`;
+  
+  if (state.loading.summary) {
+    html += `<div class="ai-loading"><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div> 선생님이 답변을 살펴보고 있어요...</div>`;
+  } else if (summary?.error) {
+    html += `<div class="error-banner">${summary.error}</div>`;
+    html += `<button class="ai-btn" onclick="getAISummary(${scId})"><span class="emoji">🔄</span> 다시 시도</button>`;
+  } else if (summary?.text) {
+    html += `<div class="ai-content">${summary.text}</div>`;
+  } else {
+    html += `<button class="ai-btn" onclick="getAISummary(${scId})"><span class="emoji">📝</span> 선생님의 피드백 받기</button>`;
+  }
+  html += `</div>`;
+  
+  // ============================================================
+  // 🔒 아래 2개 기능은 현재 비활성화 상태입니다
+  // 다시 사용하시려면 /* 와 */ 사이의 주석 표시만 제거하면 됩니다
+  // ============================================================
+  
+  /* 
+  // 2. 친구 입장에서 답변 (현재 숨김)
+  const friend = state.friendResponses[scId];
+  html += `<div class="ai-section">`;
+  html += `<div class="ai-tag friend">🎭 친구의 마음</div>`;
+  html += `<div class="ai-title">친구는 어떻게 반응할까?</div>`;
+  
+  if (state.loading.friend) {
+    html += `<div class="ai-loading"><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div> 친구의 마음을 들여다보는 중...</div>`;
+  } else if (friend?.error) {
+    html += `<div class="error-banner">${friend.error}</div>`;
+    html += `<button class="ai-btn" onclick="getFriendResponse(${scId})"><span class="emoji">🔄</span> 다시 시도</button>`;
+  } else if (friend?.text) {
+    html += `<div class="ai-content">${friend.text}</div>`;
+  } else {
+    html += `<button class="ai-btn" onclick="getFriendResponse(${scId})"><span class="emoji">🎭</span> 친구는 어떻게 받아들일까?</button>`;
+  }
+  html += `</div>`;
+  
+  // 3. 한 단계 발전시키기 (현재 숨김)
+  const levelup = state.levelUps[scId];
+  html += `<div class="ai-section">`;
+  html += `<div class="ai-tag levelup">✨ 한 단계 더</div>`;
+  html += `<div class="ai-title">더 좋게 만들 수 있을까?</div>`;
+  
+  if (state.loading.levelup) {
+    html += `<div class="ai-loading"><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div><div class="ai-loading-dot"></div> 더 좋은 표현을 고민하는 중...</div>`;
+  } else if (levelup?.error) {
+    html += `<div class="error-banner">${levelup.error}</div>`;
+    html += `<button class="ai-btn" onclick="getLevelUp(${scId})"><span class="emoji">🔄</span> 다시 시도</button>`;
+  } else if (levelup?.text) {
+    html += `<div class="ai-content">${levelup.text}</div>`;
+  } else {
+    html += `<button class="ai-btn" onclick="getLevelUp(${scId})"><span class="emoji">✨</span> 한 단계 발전시키기</button>`;
+  }
+  html += `</div>`;
+  */
+  
+  return html;
+}
+
+// ============================================================
+// AI 호출 함수들
+// ============================================================
+async function getAISummary(scId) {
+  if (state.loading.summary) return;
+  state.loading.summary = true;
+  render();
+  
+  const sc = SCENARIOS.find(s => s.id === scId);
+  const a = state.answers[scId];
+  const result = await callAI('summary', {
+    scenario: sc.title, answers: a, studentName: state.studentName
+  });
+  
+  state.loading.summary = false;
+  if (result.error) {
+    state.aiSummaries[scId] = { error: result.error };
+  } else {
+    state.aiSummaries[scId] = { text: result.text };
+  }
+  saveState();
+  render();
+}
+
+async function getFriendResponse(scId) {
+  if (state.loading.friend) return;
+  state.loading.friend = true;
+  render();
+  
+  const sc = SCENARIOS.find(s => s.id === scId);
+  const a = state.answers[scId];
+  const result = await callAI('friend', {
+    scenario: sc.title, answers: a
+  });
+  
+  state.loading.friend = false;
+  if (result.error) {
+    state.friendResponses[scId] = { error: result.error };
+  } else {
+    state.friendResponses[scId] = { text: result.text };
+  }
+  saveState();
+  render();
+}
+
+async function getLevelUp(scId) {
+  if (state.loading.levelup) return;
+  state.loading.levelup = true;
+  render();
+  
+  const sc = SCENARIOS.find(s => s.id === scId);
+  const a = state.answers[scId];
+  const result = await callAI('levelup', {
+    scenario: sc.title, answers: a
+  });
+  
+  state.loading.levelup = false;
+  if (result.error) {
+    state.levelUps[scId] = { error: result.error };
+  } else {
+    state.levelUps[scId] = { text: result.text };
+  }
+  saveState();
+  render();
+}
+
+// ============================================================
+// 동작 함수들
+// ============================================================
+function submitStep(step) {
+  const sc = SCENARIOS[state.currentScenario];
+  const input = document.getElementById(`input-${step}`);
+  const text = input.value.trim();
+  if (!state.answers[sc.id]) state.answers[sc.id] = {};
+  state.answers[sc.id][step] = text;
+  const result = checkFeedback(step, text);
+  if (!state.feedbacks[sc.id]) state.feedbacks[sc.id] = {};
+  state.feedbacks[sc.id][step] = result;
+  saveState();
+  render();
+  
+  if (result.level === 'ok') {
+    setTimeout(() => {
+      const next = STEPS[STEPS.indexOf(step) + 1];
+      if (next) {
+        const nextInput = document.getElementById(`input-${next}`);
+        if (nextInput) {
+          nextInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => nextInput.focus(), 400);
+        }
+      }
+    }, 200);
+  }
+}
+
+function showExample(step) {
+  const sc = SCENARIOS[state.currentScenario];
+  const ex = sc.steps[step].examples;
+  document.getElementById('modal-title').textContent = `${step} - 모범 답안 예시`;
+  document.getElementById('modal-sub').textContent = sc.steps[step].guide;
+  document.getElementById('modal-content').innerHTML = `
+    <div class="level-card level-bad"><span class="level-label">⚠️ 비난형 (피해야 함)</span><div class="level-text">${ex.bad}</div></div>
+    <div class="level-card level-mid"><span class="level-label">🙂 보통 (전달은 됨)</span><div class="level-text">${ex.mid}</div></div>
+    <div class="level-card level-good"><span class="level-label">⭐ 우수 (목표)</span><div class="level-text">${ex.good}</div></div>
+  `;
+  document.getElementById('modal').classList.add('show');
+}
+
+function closeModal(e) {
+  if (e && e.target !== e.currentTarget) return;
+  document.getElementById('modal').classList.remove('show');
+}
+
+function nextScenario() {
+  if (state.currentScenario < SCENARIOS.length - 1) {
+    state.currentScenario++;
+    saveState();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(render, 200);
+  }
+}
+
+function goToScenario(idx) {
+  state.currentScenario = idx;
+  saveState();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(render, 200);
+}
+
+async function submitAll() {
+  if (!state.studentName.trim()) {
+    alert('이름을 먼저 입력해주세요!');
+    document.getElementById('studentName').focus();
+    return;
+  }
+  
+  state.submitting = true;
+  render();
+  
+  // 모든 상황의 데이터 + AI 피드백을 함께 제출
+  const submissionData = {
+    studentName: state.studentName,
+    submittedAt: new Date().toISOString(),
+    scenarios: SCENARIOS.map(s => ({
+      id: s.id,
+      title: s.title,
+      answers: state.answers[s.id] || {},
+      aiSummary: state.aiSummaries[s.id]?.text || '',
+      friendResponse: state.friendResponses[s.id]?.text || '',
+      levelUp: state.levelUps[s.id]?.text || ''
+    }))
+  };
+  
+  const result = await callAI('submit', submissionData);
+  state.submitting = false;
+  
+  if (result.error) {
+    alert('제출 중 오류가 발생했어요: ' + result.error);
+  } else {
+    state.submitted = true;
+    saveState();
+    alert('🎉 선생님께 제출 완료!\n\n수고했어요. 오늘 학습한 내용은 선생님이 확인하실 거예요.');
+  }
+  render();
+}
+
+// ============================================================
+// 시작
+// ============================================================
+loadState();
+render();
+</script>
+
+</body>
+</html>
